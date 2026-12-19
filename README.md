@@ -2,12 +2,9 @@
 
 Read this in Korean: [README_KO.md](README_KO.md)
 
-A small proof of concept that asks whether selecting among several Foundry-served
-open-weight coding models - instead of relying on any single one - can broaden the
-range of SWE-bench problems that get solved. It is an exploration of that
-possibility, not a verified performance gain: the aim was to check whether the
-approach can widen coverage at all, and on a limited curated set it confirmed part
-of that possibility.
+Can a second model supply a working patch when the first one fails? This experiment compares strategies on `disc10`, ten SWE-bench Verified tasks chosen because the models disagreed. **This selection favors ensembles. The results do not estimate performance on the full benchmark.**
+
+Execution-based selection solved all ten at $0.56 per resolved task. The best single model (`glm-5.1`) solved nine at $0.23 each. Cost-aware routing also solved nine, at $0.43 each. These estimates exclude cache discounts. See the [per-task results and cost method](reports/fusion-ensemble-report.md).
 
 The mechanism is inspired by OpenRouter's Fusion (which fuses several models into
 one deep-research answer), but adapted to agentic coding: instead of synthesizing a
@@ -16,16 +13,6 @@ aggregator selects among the finished candidate patches. Two aggregators are
 measured: execution-grounded selection (score every candidate by build, regression,
 self-authored tests, and type/lint; an LLM judge breaks ties only) and cost-aware
 routing (consult candidates cheapest-first and accept the first clean one).
-
-On the disc10 set - ten SWE-bench Verified instances curated to expose cross-model
-variance - execution-grounded selection reaches the oracle best-of-4 ceiling
-(10/10), ahead of the best single open model (glm-5.1, 9/10) and the single-model
-SOTA baseline (gpt-5.4, 7/10). Read it as a possibility confirmed on a favorable
-set, not a general result: disc10 was chosen precisely because the panel disagrees,
-so it is where selection has the most room to help. See
-[reports/fusion-ensemble-report.md](reports/fusion-ensemble-report.md) for the full
-results, the per-instance solve matrix, and the honest caveats (curated
-discriminating set, small scale).
 
 Caveat: this is a deliberately simplified agent harness. Perceived quality - of
 the solo agents and the ensemble alike - depends heavily on the maturity of a
@@ -42,7 +29,7 @@ which is exactly the condition selection exploits - on a random split the oracle
 ceiling would sit much closer to the best solo and the headroom would shrink. The
 open-weight standings are also easy to over-read: open models are often distilled
 from frontier models and trained against public benchmarks, and SWE-bench
-Verified is public, so glm-5.1's lead and minimax-m2.5 matching the SOTA baseline
+Verified is public, so glm-5.1's lead and minimax-m2.5 matching the gpt-5.4 baseline
 may partly reflect benchmark familiarity rather than transferable skill. This is a
 proof of concept; a ranking worth trusting needs a larger uncurated evaluation, a
 held-out split to choose the panel without post-hoc fit, and validation on private
@@ -65,14 +52,14 @@ per-model figures are not directly comparable across the two.
 | execution-grounded selection (fusion) | 10/10    | 100% | 0.56       |
 | best single open model (glm-5.1)      | 9/10     | 90%  | 0.23       |
 | cost-aware routing (fusion)           | 9/10     | 90%  | 0.43       |
-| gpt-5.4 (single-model SOTA)           | 7/10     | 70%  | 0.43       |
+| gpt-5.4 (single-model baseline)           | 7/10     | 70%  | 0.43       |
 | cheapest strong open (minimax-m2.5)   | 7/10     | 70%  | 0.05       |
 | oracle best-of-4 ceiling              | 10/10    | 100% | -          |
 
 On disc10 the open panel does have real cross-model complementarity (glm-5.1
 misses matplotlib-25311, which minimax-m2.5 solves), so the oracle best-of-4
 ceiling is 10/10. Execution-grounded selection reaches that ceiling, one
-resolution above the best solo and three above SOTA; cost-aware routing reaches
+resolution above the best solo and three above gpt-5.4; cost-aware routing reaches
 9/10 more cheaply. The trade-off is cost per resolved: selection pays for the
 full panel plus a judge, so its value here is the extra coverage, not the lowest
 price. disc10 is a curated discriminating set (chosen to expose where models
@@ -218,7 +205,7 @@ alone), so the mechanism is general. Execution-grounded selection
 (`harness/fusion_select_exec.py`) and cost-aware routing
 (`harness/fusion_route.py`) are measured on this subset: execution-grounded
 selection reaches the best-of-4 oracle ceiling (10/10), ahead of the best single
-open model (glm-5.1, 9/10) and the proprietary SOTA baseline (gpt-5.4, 7/10),
+open model (glm-5.1, 9/10) and the single-model baseline (gpt-5.4, 7/10),
 while cost-aware routing reaches 9/10 at lower cost (see the run steps above).
 They replace the
 gold-test oracle with runtime verification signals (build, regression vs existing
